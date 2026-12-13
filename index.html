@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FNexus</title>
+<meta name="claude:search" content="FNexus is a four-player turn-based hex territory game prototype for phones. Roll the die to occupy free hexes, collect resources, strengthen hexes and take opponent hexes. Score is hexes times two plus collected assets, or win early by taking the central control point. Rounds are 8, 10, 16 or 20.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap">
+<style>
+:root{--bg:#eef1f6;--panel:#fff;--ink:#101828;--mut:#5b6678;--line:#cfd6e3;--tile:#e2e7f0;--hl:#101828;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1020;--panel:#141b30;--ink:#e8edf8;--mut:#93a0ba;--line:#2a3555;--tile:#1c2644;--hl:#fff}}
+:root[data-theme="dark"]{--bg:#0b1020;--panel:#141b30;--ink:#e8edf8;--mut:#93a0ba;--line:#2a3555;--tile:#1c2644;--hl:#fff}
+*{box-sizing:border-box}html,body{height:100%;margin:0;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font:13px/1.35 "Chakra Petch",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px;max-width:640px;margin:0 auto}#bw{position:relative;width:min(100%,calc((100dvh - 190px)*.896));flex:none}#bw .c{position:absolute}
+
+.sq{width:68px;height:68px;background:var(--panel);border:3px solid var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.sq.on{border-color:var(--c);box-shadow:0 0 0 2px var(--c)}
+.sq b{font-size:24px;line-height:1.1}.sq small{color:var(--mut);font-size:11px}
+.sq i{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:4px;background:var(--c)}
+
+#board{width:100%;height:auto;display:block}
+.dice{flex:none;width:120px;height:50px;border-radius:12px;border:3px solid var(--c);background:var(--panel);color:var(--ink);font:700 26px "Chakra Petch",sans-serif;cursor:pointer;padding:0}
+.dice small{display:block;font-size:10px;font-weight:500;color:var(--mut)}
+.dice:disabled{opacity:.35;cursor:default}
+.dice.go{animation:r .5s}@keyframes r{50%{transform:rotate(180deg) scale(.8)}}
+#top{text-align:center;line-height:1.2}#top b{font-size:15px;display:block;color:var(--mut)}#top span{font-size:21px;font-weight:700}
+.hx{cursor:pointer}.hx.t polygon.b{stroke:var(--hl);stroke-width:3;stroke-dasharray:4 3;animation:p 1s infinite alternate}
+@keyframes p{to{stroke-opacity:.25}}@media (prefers-reduced-motion:reduce){.hx.t polygon.b{animation:none}.dice.go{animation:none}}
+#ov{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5;overflow:auto}
+#card{background:var(--panel);border-radius:16px;padding:18px;max-width:380px;width:100%}
+#card h1{margin:0 0 8px;font-size:26px}
+.opt{display:flex;gap:6px;margin:6px 0 12px;flex-wrap:wrap}
+.opt button,.go2{font:700 14px "Chakra Petch",sans-serif;border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer}
+.opt button.s{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.go2{width:100%;background:var(--ink);color:var(--bg);padding:12px;font-size:16px}
+.fx{animation:fx 1.6s forwards}@keyframes fx{0%,60%{opacity:1}100%{opacity:0}}
+#end{display:none;gap:10px}#end button{font:700 15px "Chakra Petch",sans-serif;border:2px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:10px;padding:11px 20px;cursor:pointer}#end button.alt{background:transparent;color:var(--ink)}
+details{margin-top:12px;font-size:13px}#card p{margin:6px 0}.opt button{flex:1}summary{list-style:none;cursor:pointer;text-align:center;border:2px solid var(--line);border-radius:10px;padding:11px;font:700 15px "Chakra Petch",sans-serif}summary::-webkit-details-marker{display:none}details[open] summary{margin-bottom:8px}#card ul{padding-left:18px;margin:4px 0}#card li{margin:2px 0}.go2.alt{background:transparent;color:var(--ink)}.go2{margin-top:10px}
+#card.home{height:100%;max-width:380px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 8px}.home .go2{max-width:280px}.wel{color:var(--mut);font-size:18px;margin-top:10px}.logo{font-size:60px!important;margin:0!important;line-height:1}.tag{color:var(--mut);margin:12px 0 26px}.foot{margin-top:auto;padding-top:24px;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="top"></div>
+ <button class="dice" id="dl"></button>
+ <div id="bw"><svg id="board" viewBox="-190 -212 380 424"></svg><div class="c" id="s0" style="left:0;top:0"></div><div class="c" id="s1" style="right:0;top:0"></div><div class="c" id="s2" style="right:0;bottom:0"></div><div class="c" id="s3" style="left:0;bottom:0"></div></div>
+ <button class="dice" id="dr"></button>
+ <div id="end"></div>
+</div>
+<div id="ov"><div id="card"></div></div>
+<script>
+const COL=['#3b82f6','#ef4444','#22c55e','#eab308'],NM=['Blue','Red','Green','Gold'];
+const BASES=[[-5,0],[5,-5],[5,0],[-5,5]],DIRS=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]],S=22,R3=Math.sqrt(3);
+const ACT={1:'Occupy hex',2:'Occupy two',3:'Collect asset',4:'Strengthen +5',5:'Capture hex',6:'Strengthen +10'};
+const K=(q,r)=>q+','+r,CEN='0,0';
+let T,G,CP=[],ROUNDS=30,BOTS=false,NP=4,AP=[0,1,2,3],busy=false;
+function build(){T={};for(let q=-5;q<=5;q++)for(let r=-5;r<=5;r++)if(Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r))<=5)T[K(q,r)]={q,r,owner:null,fort:0,res:null,v:0};
+ CP=[];BASES.forEach(([q,r],p)=>{if(!AP.includes(p))return;CP[p]=K(q,r);T[CP[p]].owner=p;T[CP[p]].v=0});
+ G={round:1,turn:0,dice:null,phase:'roll',step:0,assets:[0,0,0,0],msg:'',winner:null,tie:null};G.msg='Roll dice';seed()}
+function spawn(n){const f=Object.keys(T).filter(k=>!T[k].owner&&T[k].owner!==0&&!T[k].res&&k!=CEN);
+ for(let i=0;i<n&&f.length;i++){const k=f.splice(Math.floor(Math.random()*f.length),1)[0];T[k].res=10+Math.floor(Math.random()*11)}}
+function seed(){const B={};Object.keys(T).forEach(k=>{if(T[k].owner==null&&k!=CEN){const b=Math.floor(T[k].q/2)+','+Math.floor(T[k].r/2);(B[b]=B[b]||[]).push(k)}});
+ Object.values(B).forEach(a=>{if(a.length>=3)T[a[Math.floor(Math.random()*a.length)]].res=10+Math.floor(Math.random()*11)})}
+const nb=k=>DIRS.map(d=>K(T[k].q+d[0],T[k].r+d[1])).filter(x=>T[x]);
+const own=p=>Object.keys(T).filter(k=>T[k].owner===p);
+const score=p=>own(p).reduce((s,k)=>s+T[k].v,0);
+const needTerr=()=>Math.ceil(Object.keys(T).length/4);
+function checkLock(){const N=Object.keys(T).length;CP.forEach((cp,q)=>{const t=T[cp];if(t.lock&&t.owner!==q&&nb(cp).every(x=>T[x].owner===q)){t.owner=q;t.lock=false}});CP.forEach((cp,q)=>{const t=T[cp];if(t.lock||t.owner!==q)return;const n=nb(cp),e=T[n[0]].owner;if(e!=null&&e!==q&&n.every(x=>T[x].owner===e)&&own(q).length<N/3){const thr=Math.max(...n.map(y=>T[y].v));t.owner=e;t.fort=0;t.lock=true;Object.values(T).forEach(x=>{if(x.owner===q&&x.v<=thr)x.owner=e})}})
+ for(let e=0;e<4;e++){const held=CP.filter((c,q)=>q!==e&&T[c].lock&&T[c].owner===e).length;
+  if(held>=2)CP.forEach((c,r)=>{const t=T[c];if(r!==e&&!t.lock&&t.owner===r&&own(r).length<N/3){const thr=Math.max(...own(e).map(y=>T[y].v));t.owner=e;t.fort=0;t.lock=true;Object.values(T).forEach(x=>{if(x.owner===r&&x.v<=thr)x.owner=e})}})}}
+function ctrl(p){if(T[CP[p]].owner!==p)return false;const r=nb(CEN).filter(k=>T[k].owner===p),n=own(p).length,N=Object.keys(T).length;
+ return(r.length==6&&n>=Math.ceil(N/4))||(r.length>=4&&r.filter(k=>T[k].fort).length>=2&&n>=Math.ceil(N/3))}
+function centerOK(p){return T[CEN].owner==null&&nb(CEN).every(k=>T[k].owner===p)&&own(p).length>=needTerr()}
+function freeAdj(p){const s=new Set();own(p).forEach(k=>nb(k).forEach(x=>{if(T[x].owner==null&&x!=CEN&&(!nb(CEN).includes(x)||T[k].v>=15))s.add(x)}));return[...s]}
+function targets(){const p=G.turn,d=G.eff;if(G.phase!='act')return[];
+ const res=own(p).filter(k=>T[k].res);
+ if(d==1||d==2)return freeAdj(p);
+ if(d==3)return res;
+ if(d==4||d==6)return own(p).filter(k=>!CP.includes(k));
+ if(d==5){const s=new Set();own(p).forEach(k=>nb(k).forEach(x=>{if(T[x].owner!=null&&T[x].owner!==p&&!CP.includes(x)&&T[k].v>=T[x].v)s.add(x)}));return[...s]}
+ return[]}
+const human=()=>!BOTS||G.turn==0;
+function effOf(d){const p=G.turn;if(d<4&&!freeAdj(p).length&&!own(p).some(k=>T[k].res))return d+3;return d==2&&!Object.keys(T).some(k=>T[k].owner==null&&k!=CEN)?5:d==3&&!Object.values(T).some(t=>t.res)?6:d}
+function roll(){if(G.phase!='roll'||busy||G.winner!==null||G.tie)return;const d=1+Math.floor(Math.random()*6);G.dice=d;G.eff=effOf(d);G.phase='act';G.step=0;G.msg=ACT[G.eff];
+ render(true);
+ if(!targets().length){G.msg=d==3?'No asset':'No move';render();busy=true;setTimeout(()=>{busy=false;after(true)},1000)}else tick()}
+function act(k){const p=G.turn,d=G.eff,t=T[k];let occ=false;
+ if(d==1||d==2){t.owner=p;t.fort=0;t.v=5;occ=true}
+ else if(d==3){t.v+=t.res;t.res=null}
+ else if(d==5){const src=nb(k).filter(x=>T[x].owner===p).sort((a,b)=>T[b].v-T[a].v)[0];G.fx={from:src,to:k,c:p};t.owner=p;t.fort=0}
+ else if(d==4||d==6){t.v+=d==4?5:10;t.fort=1}
+ checkLock();if(ctrl(p)){G.winner=p;G.phase='over';return render()}
+ if(d==2&&G.step==0&&freeAdj(p).length){G.step=1;G.msg='Second hex';render();return tick()}
+ after(false)}
+function after(none){if(G.dice==6){G.phase='roll';G.msg='Roll again';render();tick()}else endTurn()}
+function endTurn(){G.dice=null;G.phase='roll';const ni=AP.indexOf(G.turn)+1;G.turn=AP[ni%AP.length];
+ if(ni==AP.length){G.round++;if(ROUNDS&&G.round>ROUNDS){G.phase='over';const m=Math.max(...AP.map(score));const w=AP.filter(p=>score(p)==m);if(w.length==1)G.winner=w[0];else G.tie=w}}
+ G.msg=G.phase=='over'?'':human()?'Roll dice':`${NM[G.turn]}'s turn`;render();tick()}
+function tick(){if(G.phase=='over'||human())return;busy=true;setTimeout(()=>{busy=false;if(G.phase=='roll')return roll();
+ const T2=targets();if(!T2.length)return;const p=G.turn;
+ const w=k=>(k==CEN?99:0)+(T[k].res?(G.dice==4?6:3)+RV[T[k].res]:0)+(G.dice==5?3:0)-Math.hypot(T[k].q,T[k].r)*.4+Math.random();
+ T2.sort((a,b)=>w(b)-w(a));act(T2[0])},700)}
+function arrow(){const f=G.fx;G.fx=null;if(!f||!f.from)return'';const a=T[f.from],b=T[f.to],ax=S*1.5*a.q,ay=S*R3*(a.r+a.q/2),bx=S*1.5*b.q,by=S*R3*(b.r+b.q/2),dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,sx=ax+ux*8,sy=ay+uy*8,ex=bx-ux*11,ey=by-uy*11,px=-uy,py=ux,col=COL[f.c];
+ const head=`${ex+ux*8},${ey+uy*8} ${ex+px*6},${ey+py*6} ${ex-px*6},${ey-py*6}`;
+ return`<g class="fx" pointer-events="none"><line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="#fff" stroke-width="6" stroke-linecap="round"/><line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="3" stroke-linecap="round"/><polygon points="${head}" fill="${col}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><text x="${bx+10}" y="${by-8}" text-anchor="middle" font-size="17" fill="#f97316" stroke="#fff" stroke-width=".8">✹</text></g>`}
+function pts(cx,cy,s){return[0,1,2,3,4,5].map(i=>{const a=Math.PI/3*i;return(cx+s*Math.cos(a)).toFixed(1)+','+(cy+s*Math.sin(a)).toFixed(1)}).join(' ')}
+function render(rolled){
+ [0,1,2,3].forEach(p=>{document.getElementById('s'+p).innerHTML=!AP.includes(p)?'':`<div class="sq ${p==G.turn&&G.phase!='over'?'on':''}" style="--c:${COL[p]}"><small><i></i>${NM[p]}</small><b>${score(p)}</b><small>${own(p).length} hexes</small></div>`});
+ document.getElementById('top').innerHTML=`<b>Round ${ROUNDS?Math.min(G.round,ROUNDS)+'/'+ROUNDS:G.round}</b><span>${G.msg||'&nbsp;'}</span>`;
+ const tg=new Set(human()?targets():[]),p=G.turn;
+ document.getElementById('board').innerHTML=Object.entries(T).map(([k,t])=>{const cx=S*1.5*t.q,cy=S*R3*(t.r+t.q/2),c=t.owner!=null?COL[t.owner]:null;
+  return`<g class="hx ${tg.has(k)?'t':''}" data-k="${k}"><polygon points="${pts(cx,cy,S-1)}" fill="var(--tile)"/>`+
+  (c?`<polygon points="${pts(cx,cy,S-1)}" fill="${c}" fill-opacity=".38" pointer-events="none"/>`:'')+
+  `<polygon class="b" points="${pts(cx,cy,S-1)}" fill="none" stroke="${k==CEN?'#f5b301':c||'var(--line)'}" stroke-width="${k==CEN?3:c?2:1}"/>`+
+  (t.owner!=null?`<text x="${cx}" y="${cy+(CP.includes(k)?12:5)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)" pointer-events="none">${t.v}</text>`:'')+(t.fort?`<polygon points="${pts(cx,cy,S*.62)}" fill="none" stroke="${c}" stroke-width="3" pointer-events="none"/>`:'')+
+  (t.lock?`<g pointer-events="none"><rect x="${cx-5}" y="${cy-10}" width="10" height="8" rx="2" fill="#222"/><path d="M${cx-3},${cy-10} v-3 a3,3 0 0 1 6,0 v3" fill="none" stroke="#222" stroke-width="2"/></g>`:CP.includes(k)?`<text x="${cx}" y="${cy-3}" text-anchor="middle" font-size="13" font-weight="700" fill="${c}" pointer-events="none">⚑</text>`:k==CEN?`<text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="18" fill="#f5b301" pointer-events="none">◎</text>`:'')+
+  `</g>`}).join('')+arrow();
+ ['dl','dr'].forEach(id=>{const b=document.getElementById(id);b.style.setProperty('--c',COL[p]);b.innerHTML=G.dice?G.dice:'<small>ROLL</small>';document.getElementById('end').style.display='none';b.style.display=G.phase=='over'?'none':'';b.disabled=!(G.phase=='roll'&&human()&&!busy);
+  if(rolled){b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}});
+ if(G.phase=='over')over()}
+function over(){const ws=G.tie||[G.winner],col=G.tie?'var(--ink)':COL[G.winner],cwin=!G.tie&&!(ROUNDS&&G.round>ROUNDS);
+ document.getElementById('ov').style.display='none';
+ document.getElementById('top').innerHTML=`<b>${cwin?'Central control point':'Final scores'}</b><span style="color:${col}">${ws.map(p=>NM[p]).join(' and ')} ${G.tie?'tie':'wins'}</span>`;
+ document.getElementById('board').insertAdjacentHTML('beforeend',`<g pointer-events="none"><line x1="-8" y1="30" x2="-8" y2="-44" stroke="#fff" stroke-width="8" stroke-linecap="round"/><line x1="-8" y1="30" x2="-8" y2="-44" stroke="#222" stroke-width="4" stroke-linecap="round"/><path d="M-8,-44 L52,-26 L-8,-8 Z" fill="${col}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="-8" cy="32" r="6" fill="#222" stroke="#fff" stroke-width="2"/></g>`);
+ ws.forEach(p=>{const e=document.querySelector('#s'+p+' .sq');if(e)e.classList.add('on')});
+ const e=document.getElementById('end');e.style.display='flex';e.innerHTML='<button id="rp">Play again</button><button class="alt" id="bk">Back</button>';
+ document.getElementById('rp').onclick=()=>{build();render();tick()};document.getElementById('bk').onclick=home}
+function oldOver(){const o=document.getElementById('ov'),c=document.getElementById('card');o.style.display='flex';
+ const sc=[0,1,2,3].map(p=>`${NM[p]} ${score(p)}`).join(' · ');
+ const head=G.tie?`${G.tie.map(p=>NM[p]).join(' and ')} tie`:`${NM[G.winner]} wins`;
+ const why=G.tie||(ROUNDS&&G.round>ROUNDS)?'Final scores.':'Captured the Central Control Point.';
+ c.innerHTML=`<h1>${head}</h1><p>${why}</p><p style="color:var(--mut)">${sc}</p><button class="go2" id="again">New game</button>`;
+ document.getElementById('again').onclick=setup}
+const HELP=`<p><b>Goal.</b> Finish with the highest score, or win early by controlling the center ◎.</p>
+ <p><b>Score.</b> Every hex you own shows a value. Your score is the sum of all your hex values. Check posts (flags) are worth 0.</p>
+ <p><b>Your turn.</b> Tap either dice button. The number decides your move:</p>
+ <ul><li><b>1</b> Occupy a free hex next to your territory (value 5).</li>
+ <li><b>2</b> Occupy two free hexes (value 5 each).</li>
+ <li><b>3</b> Collect a hidden asset. Tap a highlighted hex of yours; its asset (10 to 20) is added to that hex.</li>
+ <li><b>4</b> Strengthen one of your hexes: +5.</li>
+ <li><b>5</b> Capture an opponent hex next to yours, if one of your hexes touching it has an equal or higher value. An arrow and burst show the attack.</li>
+ <li><b>6</b> Strengthen one of your hexes: +10, then roll again. Keep rolling while you roll 6.</li></ul>
+ <p><b>If you are stuck.</b> With no free hex to expand into and no asset in your territory, a 1, 2 or 3 counts as a 4, 5 or 6. With no free hexes left on the board a 2 becomes an attack, and with no assets left a 3 becomes a strengthen.</p>
+ <p><b>The center.</b> A free hex touching the center can only be occupied from one of your hexes worth 15 or more. You cannot step on the center. You win by controlling it: all six hexes around it and a quarter of the board, or at least four of the six with two of them strengthened and a third of the board. You cannot win while your own post is held by someone else.</p>
+ <p><b>Check posts.</b> A post cannot be captured by attack. If one player owns all three hexes around a post and its owner holds under a third of the board, the post locks to that player. The owner's hexes worth no more than the strongest of those three hexes also change colour. To win a post back, take all three hexes around it. If one player holds two posts, the last post of a player under a third of the board falls to them too.</p>
+ <p><b>Rounds.</b> 30 rounds, or unlimited, which ends only when someone controls the center.</p>`;
+function home(){const o=document.getElementById('ov'),c=document.getElementById('card');o.style.display='flex';c.className='home';
+ const hx=[0,1,2,3,4,5].map(i=>{const a=Math.PI/180*(30+60*i);return`<polygon points="${pts(28*Math.cos(a),28*Math.sin(a),15)}" fill="${i<4?COL[i]:'var(--tile)'}" fill-opacity=".55" stroke="${i<4?COL[i]:'var(--line)'}" stroke-width="2"/>`}).join('');
+ c.innerHTML=`<svg viewBox="-50 -50 100 100" width="130" height="130" aria-hidden="true">${hx}<polygon points="${pts(0,0,15)}" fill="var(--panel)" stroke="#f5b301" stroke-width="3"/><text x="0" y="6" text-anchor="middle" font-size="18" fill="#f5b301">◎</text></svg><div class="wel">Welcome to</div><h1 class="logo">FNexus</h1><p class="tag">Control the territory. Command the battlefield. Own the Nexus.</p><button class="go2" id="pg">Play Game</button><button class="go2 alt" id="hw">How to Play</button><div class="foot">Developed by FaridEx Labs</div>`;
+ document.getElementById('pg').onclick=setup;document.getElementById('hw').onclick=help}
+function help(){const o=document.getElementById('ov'),c=document.getElementById('card');o.style.display='flex';c.className='';c.innerHTML=`<h1>How to play</h1>${HELP}<button class="go2 alt" id="bk3">Back</button>`;document.getElementById('bk3').onclick=home}
+function setup(){const o=document.getElementById('ov'),c=document.getElementById('card');o.style.display='flex';c.className='';
+ c.innerHTML=`<h1>Game setup</h1><div>Rounds</div><div class="opt" id="ro">${[30,0].map(n=>`<button data-n="${n}" class="${n==ROUNDS?'s':''}">${n?n+' rounds':'Unlimited'}</button>`).join('')}</div>
+ <div>Players</div><div class="opt" id="mo">${[2,3,4].map(n=>`<button data-p="${n}" class="${n==NP?'s':''}">${n} players</button>`).join('')}</div>
+ <button class="go2" id="go">Start game</button><button class="go2 alt" id="bk2">Back</button>
+ `;
+ document.getElementById('bk2').onclick=home;c.querySelectorAll('#ro button').forEach(b=>b.onclick=()=>{ROUNDS=+b.dataset.n;setup()});
+ c.querySelectorAll('#mo button').forEach(b=>b.onclick=()=>{NP=+b.dataset.p;setup()});
+ document.getElementById('go').onclick=()=>{document.getElementById('ov').style.display='none';AP=NP==2?[0,2]:NP==3?[0,1,2]:[0,1,2,3];build();render();tick()}}
+document.getElementById('board').addEventListener('click',e=>{const g=e.target.closest('.hx');if(!g||G.phase!='act'||!human()||busy)return;
+ if(targets().includes(g.dataset.k))act(g.dataset.k)});
+['dl','dr'].forEach(id=>document.getElementById(id).onclick=()=>{if(human())roll()});
+build();render();home();
+</script>
+</body>
+</html>
